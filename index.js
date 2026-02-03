@@ -235,6 +235,10 @@ app.get("/summary/:sessionId", async (req, res) => {
     if (!session) {
       return res.status(404).json({ error: "Session not found" });
     }
+    // if session has summary then return it
+    if (session.summary) {
+      return res.status(200).json(session.summary);
+    }
     const conversations = await db
       .collection("conversations")
       .find({ sessionId: session._id })
@@ -355,6 +359,12 @@ If the interview conversation is incomplete or shallow:
       response_format: zodResponseFormat(schema, "event")
     });
     const parsedSummary = schema.parse(JSON.parse(summary.choices[0].message.content));
+    console.log(parsedSummary);
+    // Save the summary to the database
+    await db.collection("sessions").updateOne(
+      { _id: new ObjectId(sessionId) },
+      { $set: { summary: parsedSummary } }
+    );
     res.status(200).json(parsedSummary);
   } catch (error) {
     res.status(500).json({ error: error.message });
